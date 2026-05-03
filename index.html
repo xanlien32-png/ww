@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>微信仿真-完美数学版</title>
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { margin: 0; background: #1a1a1a; display: flex; justify-content: center; align-items: center; height: 100vh; font-family: -apple-system, sans-serif; }
+        
+        #phone { 
+            width: 100%; max-width: 100%; height: 100%; max-height: 100vh; 
+            background: #ededed; 
+            display: flex; flex-direction: column; overflow: hidden; position: relative; 
+
+        /* 顶部导航切换 */
+        #top-tabs { 
+            background: #f7f7f7; padding: 45px 10px 10px; 
+            display: flex; justify-content: space-around; 
+            border-bottom: 0.5px solid #ddd; flex-shrink: 0; z-index: 100;
+        }
+        .tab-item { padding: 5px 15px; font-size: 16px; color: #555; cursor: pointer; position: relative; transition: 0.3s; }
+        .tab-item.active { color: #07c160; font-weight: bold; }
+        .tab-item.active::after { content: ''; position: absolute; bottom: -10px; left: 15%; width: 70%; height: 3px; background: #07c160; border-radius: 2px; }
+
+        /* 内容区域 */
+        .view { flex: 1; display: none; flex-direction: column; overflow-y: auto; background: #ededed; }
+        .view.active { display: flex; }
+        .view::-webkit-scrollbar { display: none; } 
+
+        /* --- 1. 聊天界面 --- */
+        #chat-flow { flex: 1; padding: 15px; display: flex; flex-direction: column; gap: 15px; }
+        .msg-row { display: flex; gap: 10px; max-width: 85%; animation: fadeIn 0.3s; }
+        .me { align-self: flex-end; flex-direction: row-reverse; }
+        .avatar { width: 40px; height: 40px; border-radius: 6px; background-size: cover; background-position: center; flex-shrink: 0; }
+        .bubble { padding: 10px; border-radius: 6px; font-size: 15px; background: #fff; line-height: 1.4; box-shadow: 0 1px 2px rgba(0,0,0,0.1); word-break: break-all; }
+        .bubble-g { background: #95ec69; }
+        .money-card { width: 220px; background: #fa9d3b; border-radius: 8px; padding: 12px; color: #fff; cursor: pointer; display: flex; gap: 10px; align-items: center; }
+        .sticker-img { max-width: 150px; border-radius: 4px; }
+
+        /* --- 2. 朋友圈界面 --- */
+        #view-moments { background: #fff; }
+        .pyq-cover { width: 100%; height: 260px; background: #333; position: relative; margin-bottom: 40px; }
+        .pyq-cover img { width: 100%; height: 100%; object-fit: cover; }
+        .pyq-user { position: absolute; right: 15px; bottom: -20px; display: flex; align-items: center; gap: 10px; }
+        .pyq-user span { color: #fff; font-weight: bold; text-shadow: 0 1px 2px #000; margin-bottom: 20px; font-size: 18px; }
+        .pyq-post { padding: 20px 15px; display: flex; gap: 10px; border-bottom: 0.5px solid #eee; }
+        .pyq-nick { color: #576b95; font-weight: bold; font-size: 15px; }
+        .pyq-text { font-size: 15px; margin: 5px 0; line-height: 1.5; color: #111; }
+        .pyq-img-grid { display: grid; gap: 5px; margin-top: 8px; }
+        .pyq-img { background: #f3f3f3; background-size: cover; background-position: center; border-radius: 2px; }
+        .pyq-footer { margin-top: 10px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #b1b1b1; }
+        .pyq-btn { background: #f7f7f7; color: #576b95; padding: 0 8px; border-radius: 4px; font-weight: bold; cursor: pointer; }
+        .comment-box { background: #f7f7f7; border-radius: 4px; margin-top: 10px; padding: 8px; font-size: 13px; }
+        .c-user { color: #576b95; font-weight: bold; }
+
+        /* --- 3. 钱包界面 --- */
+        #view-pay { background: #f3f4f6; padding: 0; }
+        .pay-header { background: linear-gradient(to bottom right, #111827, #374151); color: white; padding: 24px 24px 48px; border-bottom-left-radius: 40px; border-bottom-right-radius: 40px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); flex-shrink: 0; }
+        .pay-header h1 { font-size: 18px; margin: 0 0 10px 0; letter-spacing: 1px; }
+        .pay-header p { font-size: 13px; opacity: 0.8; margin: 0 0 4px 0; }
+        .pay-header h2 { font-size: 34px; margin: 0; font-weight: 900; letter-spacing: -1px; transition: color 0.3s; }
+
+        .pay-cards { margin: -32px 20px 0; position: relative; z-index: 10; display: flex; flex-direction: column; gap: 16px; flex-shrink: 0; }
+        .pay-card-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .pay-card { background: #fff; padding: 16px; border-radius: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); border: 1px solid #f9fafb; display: flex; flex-direction: column; justify-content: space-between; }
+        .pay-card-title { font-size: 12px; color: #6b7280; font-weight: 600; display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
+        .pay-card-val { font-size: 17px; font-weight: bold; color: #1f2937; transition: color 0.3s; }
+        
+        .dot { width: 8px; height: 8px; border-radius: 50%; }
+        .dot-wechat { background: #10b981; }
+        .dot-debit { background: #3b82f6; }
+        .dot-credit { background: #a855f7; }
+
+        .pay-card-ths { background: linear-gradient(to right, #fef2f2, #ffffff); border: 1px solid #fee2e2; display: flex; flex-direction: row; justify-content: space-between; align-items: center; position: relative; overflow: hidden; }
+        .ths-bg { position: absolute; right: -5px; top: -15px; font-size: 60px; font-weight: 900; font-style: italic; color: #ef4444; opacity: 0.05; }
+        
+        .bill-section { padding: 24px 20px; flex-shrink: 0; }
+        .bill-title { font-size: 15px; font-weight: bold; color: #1f2937; margin-bottom: 16px; display: flex; align-items: center; }
+        .bill-title::before { content: ""; display: inline-block; width: 4px; height: 16px; background: #1f2937; border-radius: 2px; margin-right: 8px; }
+        .bill-list { display: flex; flex-direction: column; gap: 12px; }
+        .bill-item { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e5e7eb; padding-bottom: 12px; animation: fadeIn 0.4s; }
+        .bill-item:last-child { border-bottom: none; }
+        .bill-name { font-size: 14px; font-weight: bold; color: #374151; margin: 0 0 4px 0; }
+        .bill-time { font-size: 11px; color: #9ca3af; margin: 0; }
+        .bill-amt { font-size: 14px; font-weight: bold; }
+        .amt-in { color: #10b981; }
+        .amt-out { color: #1f2937; }
+
+        /* 输入区 */
+        #foot { background: #f7f7f7; border-top: 0.5px solid #ddd; padding: 10px 10px 30px; flex-shrink: 0; }
+        .input-bar { display: flex; align-items: center; gap: 10px; }
+        .mock-input { flex: 1; background: #fff; height: 36px; border-radius: 4px; border: none; padding-left: 10px; font-size: 14px; color: #999; display:flex; align-items:center;}
+        .panel { display: none; grid-template-columns: repeat(4, 1fr); gap: 15px; padding: 15px 10px; border-top: 0.5px solid #eee; margin-top: 10px; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .highlight-text { color: #07c160 !important; transform: scale(1.05); }
+    </style>
+</head>
+<body>
+
+<div id="phone">
+    <div id="top-tabs">
+        <div class="tab-item active" onclick="switchTab('chat')">聊天</div>
+        <div class="tab-item" onclick="switchTab('moments')">朋友圈</div>
+        <div class="tab-item" onclick="switchTab('pay')">钱包</div>
+    </div>
+
+    <div id="view-chat" class="view active">
+        <div id="chat-flow"></div>
+        <div id="foot">
+            <div class="input-bar">
+                <span>🎙️</span>
+                <div class="mock-input">设置在“➕”号里...</div>
+                <span onclick="togglePanel('sticker')" style="cursor:pointer; font-size:24px;">😊</span>
+                <span onclick="togglePanel('menu')" style="cursor:pointer; font-size:24px;">➕</span>
+            </div>
+            <div id="menu-panel" class="panel">
+                <div onclick="doAct('p')" style="text-align:center">🧧<br><span style="font-size:12px">红包</span></div>
+                <div onclick="doAct('t')" style="text-align:center">💸<br><span style="font-size:12px">转账</span></div>
+                <div onclick="doAct('i')" style="text-align:center">🖼️<br><span style="font-size:12px">相册</span></div>
+                <div onclick="setAvatar()" style="text-align:center">👤<br><span style="font-size:12px">头像</span></div>
+            </div>
+            <div id="sticker-panel" class="panel" style="max-height:250px; overflow-y:auto;"></div>
+        </div>
+    </div>
+
+    <div id="view-moments" class="view">
+        <div class="pyq-cover">
+            <img src="https://bohe384.oss-cn-shenzhen.aliyuncs.com/69.jpg">
+            <div class="pyq-user">
+                <span>宝宝</span>
+                <div id="pyq-ava" class="avatar" style="width:70px; height:70px; border:2px solid #fff;"></div>
+            </div>
+        </div>
+        <div id="pyq-list"></div>
+    </div>
+
+    <div id="view-pay" class="view">
+        <div class="pay-header">
+            <h1>我的钱包</h1>
+            <p>总资产 (元)</p>
+            <h2 id="total-val">¥ 467,320.50</h2>
+        </div>
+        
+        <div class="pay-cards">
+            <div class="pay-card-row">
+                <div class="pay-card">
+                    <div class="pay-card-title"><div class="dot dot-wechat"></div>微信余额</div>
+                    <div id="bal-val" class="pay-card-val">¥ 125,000.00</div>
+                </div>
+                <div class="pay-card">
+                    <div class="pay-card-title"><div class="dot dot-debit"></div>储蓄卡余额</div>
+                    <div class="pay-card-val">¥ 85,520.50</div>
+                </div>
+            </div>
+            <div class="pay-card" style="flex-direction: row; align-items: center;">
+                <div class="pay-card-title" style="margin-bottom: 0;"><div class="dot dot-credit"></div>信用卡余额 (本期待还)</div>
+                <div class="pay-card-val">¥ 3,250.00</div>
+            </div>
+            <div class="pay-card pay-card-ths">
+                <div class="ths-bg">THS</div>
+                <div style="z-index: 1;">
+                    <div class="pay-card-title" style="color: #374151; margin-bottom: 6px;">同花顺持仓</div>
+                    <div class="pay-card-val" style="font-size: 19px; font-weight: 900;">¥ 256,800.00</div>
+                </div>
+                <div style="z-index: 1; text-align: right;">
+                    <div style="font-size: 11px; color: #6b7280; margin-bottom: 4px;">今日涨跌</div>
+                    <div style="font-size: 15px; font-weight: bold; color: #ef4444;">+ ¥ 5,230.00</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bill-section">
+            <div class="bill-title">最近账单</div>
+            <div class="bill-list" id="bill-list">
+                <div class="bill-item">
+                    <div><p class="bill-name">餐饮美食</p><p class="bill-time">昨天 19:30</p></div>
+                    <div class="bill-amt amt-out">- 158.00</div>
+                </div>
+                <div class="bill-item">
+                    <div><p class="bill-name">网上购物</p><p class="bill-time">周三 21:10</p></div>
+                    <div class="bill-amt amt-out">- 399.00</div>
+                </div>
+            </div>
+            <div style="text-align: center; color: #9ca3af; font-size: 12px; margin-top: 16px;">
+                到底啦，剩下的钱我来帮你赚~
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let myBal = 125000.00; 
+    const debitBal = 85520.50; // 固定储蓄卡金额
+    const thsBal = 256800.00;  // 固定同花顺持仓金额
+    
+    let userAva = "https://bohe384.oss-cn-shenzhen.aliyuncs.com/67.jpg";
+    let charAva = "https://bohe384.oss-cn-shenzhen.aliyuncs.com/70.jpg";
+
+    const stData = ["25","26","27","30","31","32","33","38","45","46","47","48","49","5","50","51","55","56","59","6","60","61","62","63","64","65","67","69","7","8"];
+
+    const sPanel = document.getElementById('sticker-panel');
+    stData.forEach(id => {
+        let url = `https://bohe384.oss-cn-shenzhen.aliyuncs.com/${id}.jpg`;
+        sPanel.innerHTML += `<div onclick="sendSticker('${url}','${id}')"><img src="${url}" style="width:100%; border-radius:5px;"></div>`;
+    });
+
+    function getNowTime() {
+        let d = new Date();
+        return (d.getHours()<10?'0':'') + d.getHours() + ':' + (d.getMinutes()<10?'0':'') + d.getMinutes();
+    }
+
+    // 修复：更新微信余额的同时，动态计算并更新总资产
+    function updateWalletUI() {
+        // 更新微信余额
+        const balEl = document.getElementById('bal-val');
+        balEl.innerText = '¥ ' + myBal.toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        balEl.classList.add('highlight-text');
+        
+        // 计算并更新总资产 (微信余额 + 储蓄卡 + 同花顺)
+        const totalBal = myBal + debitBal + thsBal;
+        const totalEl = document.getElementById('total-val');
+        totalEl.innerText = '¥ ' + totalBal.toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        totalEl.classList.add('highlight-text');
+
+        setTimeout(() => {
+            balEl.classList.remove('highlight-text');
+            totalEl.classList.remove('highlight-text');
+        }, 300);
+    }
+
+    // 修复：强制保留两位小数，杜绝三位小数出现
+    function addBillRecord(name, amount, isIncome) {
+        const list = document.getElementById('bill-list');
+        const sign = isIncome ? '+' : '-';
+        const colorClass = isIncome ? 'amt-in' : 'amt-out';
+        const formattedAmount = amount.toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        const html = `
+            <div class="bill-item">
+                <div><p class="bill-name">${name}</p><p class="bill-time">今天 ${getNowTime()}</p></div>
+                <div class="bill-amt ${colorClass}">${sign} ${formattedAmount}</div>
+            </div>`;
+        list.insertAdjacentHTML('afterbegin', html);
+    }
+
+    function switchTab(t) {
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        document.querySelectorAll('.tab-item').forEach(i => i.classList.remove('active'));
+        document.getElementById('view-' + t).classList.add('active');
+        event.currentTarget.classList.add('active');
+        if(t==='moments') renderPYQ();
+        if(t==='pay') updateWalletUI(); 
+        document.getElementById('pyq-ava').style.backgroundImage = `url(${userAva})`;
+    }
+
+    function pushMsg(who, type, val, ex={}) {
+        const flow = document.getElementById('chat-flow');
+        const isMe = who==='me';
+        const id = 'm'+Date.now();
+        let h = `<div class="msg-row ${isMe?'me':''}">
+            <div class="avatar" style="background-image:url(${isMe?userAva:charAva})"></div>`;
+        if(type==='text') h+=`<div class="bubble ${isMe?'bubble-g':''}">${val}</div>`;
+        else if(type==='sticker') h+=`<img src="${val}" class="sticker-img">`;
+        else if(type==='money') {
+            h+=`<div id="${id}" onclick="getMoney('${who}','${id}',${ex.a},'${ex.m}')" ondblclick="simTake('${id}')" class="money-card">
+                <span style="font-size:30px">${ex.m==='p'?'🧧':'💸'}</span>
+                <div><p style="margin:0;font-size:14px">${ex.m==='p'?'红包':'转账'}</p><p style="margin:0;font-size:12px">￥${ex.a.toFixed(2)}</p><p id="st-${id}" style="font-size:10px;opacity:0.8">${isMe?'待对方领取':'点击收钱'}</p></div></div>`;
+        }
+        h+=`</div>`; flow.innerHTML+=h; flow.scrollTop=flow.scrollHeight;
+    }
+
+    function sendSticker(u, id) {
+        pushMsg('me', 'sticker', u); togglePanel();
+        setTimeout(() => {
+            if(["56","62","45"].includes(id)) {
+                pushMsg('other', 'text', '老婆这么可爱，必须给你发零花钱。');
+                // 修复：对方随机发红包的金额也会严谨地被限制为两位小数
+                let randAmount = Math.floor((Math.random() * 150 + 50) * 100) / 100;
+                setTimeout(()=> pushMsg('other', 'money', '', {a: randAmount, m:'p'}), 800);
+            } else {
+                let r = stData[Math.floor(Math.random()*stData.length)];
+                pushMsg('other', 'sticker', `https://bohe384.oss-cn-shenzhen.aliyuncs.com/${r}.jpg`);
+            }
+        }, 1000);
+    }
+
+    function getMoney(sd, id, a, m) {
+        if(sd==='me' || document.getElementById('st-'+id).innerText.includes('已')) return;
+        document.getElementById('st-'+id).innerText = '已存入钱包';
+        document.getElementById(id).style.opacity = '0.6';
+        
+        myBal += a; 
+        updateWalletUI();
+        addBillRecord(m === 'p' ? '微信红包-温时淮' : '转账-温时淮', a, true);
+    }
+
+    function simTake(id) {
+        let st = document.getElementById('st-'+id);
+        if(st && st.innerText.includes('待对方')) {
+            st.innerText='已被领取'; document.getElementById(id).style.opacity='0.6';
+            alert("对方秒领了你的钱并隔空亲了你一口");
+        }
+    }
+
+    function togglePanel(p) {
+        const m = document.getElementById('menu-panel');
+        const s = document.getElementById('sticker-panel');
+        if(p==='menu') { s.style.display='none'; m.style.display=m.style.display==='grid'?'none':'grid'; }
+        else if(p==='sticker') { m.style.display='none'; s.style.display=s.style.display==='grid'?'none':'grid'; }
+        else { m.style.display=s.style.display='none'; }
+    }
+
+    function doAct(m) {
+        if(m === 'i') { 
+            let u = prompt("输入图片链接"); 
+            if(u) pushMsg('me','sticker',u); 
+            togglePanel();
+            return; 
+        }
+
+        // 修复：用户自己输入带一串小数的恶意金额，也会被强制截断到2位小数
+        let rawInput = prompt(m==='p'?"红包金额(上限200)":"转账金额(上限10w)","10");
+        let a = parseFloat(parseFloat(rawInput).toFixed(2));
+        if(isNaN(a) || a <= 0) return;
+        
+        if(m==='p' && a > 200) return alert("红包金额不能超过200元哦");
+        if(m==='t' && a > 100000) return alert("转账金额不能超过10万元哦");
+        
+        if(a > myBal) {
+            alert("老婆余额好像不够啦，不过没关系，我已经悄悄往你的系统里注入了资金，随便花~");
+            myBal += a; 
+        }
+        
+        myBal -= a; 
+        pushMsg('me','money','',{a:a,m:m}); 
+        updateWalletUI();
+        addBillRecord(m === 'p' ? '发红包' : '转账', a, false);
+        togglePanel();
+    }
+
+    function setAvatar() {
+        let t = prompt("1:改我的, 2:改对方的","1");
+        let u = prompt("输入图片链接");
+        if(u) { if(t==="1") userAva=u; else charAva=u; alert("头像已更新"); }
+        togglePanel();
+    }
+
+    function renderPYQ() {
+        const list = document.getElementById('pyq-list');
+        if(list.innerHTML !== "") return;
+        const posts = [
+            {n:"林有有", t:"今日份的心情是绿色的🍀", imgs:["38"], cs:[{u:"周杰伦", t:"哎哟不错哦"}]},
+            {n:"隔壁老王", t:"今天的太阳真不错，出来下棋啊", imgs:["67","32"], cs:[{u:"李大妈", t:"老王，出来喝茶"}]},
+            {n:"打工人", t:"我钱呢？刚发工资钱去哪了？💸", imgs:["62"], cs:[{u:"银行", t:"房贷扣款成功"}]},
+            {n:"张三", t:"朕何罪之有！为什么要上班！", imgs:["60"], cs:[{u:"老板", t:"来我办公室一趟"}]},
+            {n:"小透明", t:"偷偷撤退，这世界太吵了。", imgs:["47"], cs:[]},
+            {n:"美食达人", t:"这家火锅店排了三小时，值了！🍜", imgs:["45","48"], cs:[{u:"吃货", t:"求地址！"}]},
+            {n:"学霸", t:"沉迷学习，无法自拔。", imgs:["5"], cs:[{u:"学渣", t:"大佬求带"}]},
+            {n:"猫奴", t:"它总是这样偷偷瞄我，救命。", imgs:["8"], cs:[{u:"铲屎官", t:"它是饿了"}]},
+            {n:"Emo男大", t:"有些话，只适合烂在心里。💔", imgs:["51"], cs:[{u:"室友", t:"别装了，下课去网吧"}]},
+            {n:"快乐星人", t:"哈哈哈哈今天太开心了！", imgs:["67"], cs:[{u:"我", t:"有什么好事？"}]}
+        ];
+        posts.forEach(p => {
+            list.innerHTML += `<div class="pyq-post">
+                <div class="avatar" style="background-image:url(https://bohe384.oss-cn-shenzhen.aliyuncs.com/${p.imgs[0]}.jpg)"></div>
+                <div style="flex:1">
+                    <div class="pyq-nick">${p.n}</div>
+                    <div class="pyq-text">${p.t}</div>
+                    <div class="pyq-img-grid" style="grid-template-columns:repeat(${p.imgs.length>1?2:1}, 110px)">
+                        ${p.imgs.map(i=>`<div class="pyq-img" style="height:110px; background-image:url(https://bohe384.oss-cn-shenzhen.aliyuncs.com/${i}.jpg)"></div>`).join('')}
+                    </div>
+                    <div class="pyq-footer"><span>${Math.floor(Math.random()*10)+1}小时前</span><span class="pyq-btn">..</span></div>
+                    <div class="comment-box">
+                        <div style="color:#576b95; font-weight:bold; margin-bottom:5px">❤️ ${Math.floor(Math.random()*50)}人点赞</div>
+                        ${p.cs.map(c=>`<div><span class="c-user">${c.u}:</span> ${c.t}</div>`).join('')}
+                    </div>
+                </div>
+            </div>`;
+        });
+    }
+
+</script>
+</body>
+</html>
